@@ -14,20 +14,20 @@ export const consultadaEsteMes = (c: Cuenta) => !!c.pagoConsulta && claveMes(c.p
 // Cambios que deja una consulta en la cuenta: el resultado del portal y el consumo de ESTE mes en el
 // historial (un valor por mes, los 6 más recientes). Si la consulta no trae consumo, el mes queda en 0.
 const aNumero = (v?: string) => {
-  const n = Number(String(v ?? '').replace(',', '.'))
-  return Number.isFinite(n) ? n : 0
+  if (String(v ?? '').trim() === '') return null
+  const n = Number(String(v).replace(',', '.'))
+  return Number.isFinite(n) ? n : null
 }
 
 export function cambiosDeConsulta(cuenta: Cuenta, pago: ResultadoPago): Partial<Cuenta> {
   const mes = claveMes(pago.consultadoEn)
   const kwh = pago.consumoKwh ?? 0
-  // Lectura sugerida = última lectura + consumo de este mes. Si este mes ya se consultó, la base es la que
-  // quedó guardada en esa consulta (así no se suma dos veces); si no, es la última lectura escrita en el
-  // recuadro (o el valor de antes en cuentas viejas) y pasa a ser la base de este mes.
+  // Lectura sugerida = última lectura del medidor + consumo del mes. La última lectura es la que trae la
+  // factura (Lectura Actual del PDF); si el servidor no la envía, se usa la base guardada en la consulta de
+  // este mes (así no se suma dos veces) o lo escrito en el recuadro. Sin ninguna lectura, queda vacío.
   const base =
-    cuenta.ultimaLecturaMes === mes
-      ? cuenta.ultimaLectura ?? 0
-      : aNumero(cuenta.lecturaSugerida ?? cuenta.promedio)
+    pago.lecturaActual ??
+    (cuenta.ultimaLecturaMes === mes ? cuenta.ultimaLectura ?? null : aNumero(cuenta.lecturaSugerida))
   // Un solo valor por mes: si se vuelve a consultar el mismo mes, se reemplaza.
   const consumos = [...(cuenta.consumos ?? []).filter((x) => x.mes !== mes), { mes, kwh }]
     .sort((a, b) => b.mes.localeCompare(a.mes))
@@ -37,9 +37,13 @@ export function cambiosDeConsulta(cuenta: Cuenta, pago: ResultadoPago): Partial<
     consumos,
     // Se muestra el consumo de este mes, no el promedio de los meses guardados.
     promedio: String(kwh),
-    ultimaLectura: base,
-    ultimaLecturaMes: mes,
-    lecturaSugerida: String(Math.round((base + kwh) * 100) / 100),
+    ...(base === null
+      ? { ultimaLectura: undefined, ultimaLecturaMes: undefined, lecturaSugerida: '' }
+      : {
+          ultimaLectura: base,
+          ultimaLecturaMes: mes,
+          lecturaSugerida: String(Math.round((base + kwh) * 100) / 100),
+        }),
   }
 }
 

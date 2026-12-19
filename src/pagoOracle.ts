@@ -12,9 +12,11 @@ export interface Credenciales {
   clave: string
 }
 export interface ResultadoPago {
-  adeudado: number | null // solo si no está al día: suma de las facturas pendientes
+  adeudado: number | null // solo si no está al día: total de la factura pendiente más reciente
   periodosPendientes: string[]
   consumoKwh: number | null // consumo del mes según la última factura
+  lecturaActual: number | null // lectura actual del medidor según la última factura (null si no se pudo leer)
+  lecturaAnterior: number | null // lectura anterior del medidor según la última factura
   valorPagado: string | null // valor del último pago, tal cual lo da el portal
   ultimoPago: string // texto tal cual lo da el portal, o 'Sin pagos registrados'
   alDia: boolean
@@ -93,6 +95,8 @@ export function aResultado(data: any): ResultadoPago {
     adeudado: data.adeudado ?? null,
     periodosPendientes: (data.facturasPendientes ?? []).map((f: { periodo: string }) => f.periodo),
     consumoKwh: typeof data.consumoKwh === 'number' ? data.consumoKwh : null,
+    lecturaActual: typeof data.lecturaActual === 'number' ? data.lecturaActual : null,
+    lecturaAnterior: typeof data.lecturaAnterior === 'number' ? data.lecturaAnterior : null,
     alDia: !!(data.alDia ?? data.pagado),
     consultadoEn: Date.now(),
   }
