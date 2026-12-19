@@ -54,8 +54,8 @@ export default function Ficha({ cuenta, vereda }: { cuenta: Cuenta; vereda?: str
 
       <div className="fila2">
         <label className="bloque">
-          Consumo del mes
-          <TextoGuardado valor={cuenta.promedio} inputMode="decimal" placeholder="kWh" onGuardar={(v) => guardar({ promedio: v })} />
+          Lec Suge
+          <TextoGuardado valor={cuenta.lecturaSugerida ?? ''} inputMode="decimal" placeholder="Lectura" title="Lectura sugerida" onGuardar={(v) => guardar({ lecturaSugerida: v })} />
           {cuenta.consumos?.length ? (
             <span className="consumos">
               {cuenta.consumos.map((c) => `${etiquetaMes(c.mes)} ${c.kwh}`).join(' · ')} kWh
@@ -108,7 +108,7 @@ function TextoGuardado({
     pendiente.current = window.setTimeout(volcar, 600)
   }
   useEffect(() => volcar, []) // guarda al cambiar de cuenta
-  // Si el valor cambia desde fuera (p. ej. la consulta de pago llena el promedio) y no hay una edición sin guardar, se refleja.
+  // Si el valor cambia desde fuera (p. ej. la consulta de pago llena la lectura sugerida) y no hay una edición sin guardar, se refleja.
   useEffect(() => {
     if (valor !== ultimo.current && vRef.current === ultimo.current) {
       ultimo.current = valor

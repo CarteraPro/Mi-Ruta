@@ -1,7 +1,7 @@
 import { db, type Cuenta } from './db'
 import { aResultado, BACKEND_URL, leerCredenciales, type ResultadoPago } from './pagoOracle'
 
-const MESES_CONSUMO = 3
+const MESES_CONSUMO = 6
 
 export const claveMes = (t: number) => {
   const d = new Date(t)
@@ -12,10 +12,22 @@ export const claveMes = (t: number) => {
 export const consultadaEsteMes = (c: Cuenta) => !!c.pagoConsulta && claveMes(c.pagoConsulta.consultadoEn) === claveMes(Date.now())
 
 // Cambios que deja una consulta en la cuenta: el resultado del portal y el consumo de ESTE mes en el
-// historial (un valor por mes, los 3 más recientes). Si la consulta no trae consumo, el mes queda en 0.
+// historial (un valor por mes, los 6 más recientes). Si la consulta no trae consumo, el mes queda en 0.
+const aNumero = (v?: string) => {
+  const n = Number(String(v ?? '').replace(',', '.'))
+  return Number.isFinite(n) ? n : 0
+}
+
 export function cambiosDeConsulta(cuenta: Cuenta, pago: ResultadoPago): Partial<Cuenta> {
   const mes = claveMes(pago.consultadoEn)
   const kwh = pago.consumoKwh ?? 0
+  // Lectura sugerida = última lectura + consumo de este mes. Si este mes ya se consultó, la base es la que
+  // quedó guardada en esa consulta (así no se suma dos veces); si no, es la última lectura escrita en el
+  // recuadro (o el valor de antes en cuentas viejas) y pasa a ser la base de este mes.
+  const base =
+    cuenta.ultimaLecturaMes === mes
+      ? cuenta.ultimaLectura ?? 0
+      : aNumero(cuenta.lecturaSugerida ?? cuenta.promedio)
   // Un solo valor por mes: si se vuelve a consultar el mismo mes, se reemplaza.
   const consumos = [...(cuenta.consumos ?? []).filter((x) => x.mes !== mes), { mes, kwh }]
     .sort((a, b) => b.mes.localeCompare(a.mes))
@@ -25,6 +37,9 @@ export function cambiosDeConsulta(cuenta: Cuenta, pago: ResultadoPago): Partial<
     consumos,
     // Se muestra el consumo de este mes, no el promedio de los meses guardados.
     promedio: String(kwh),
+    ultimaLectura: base,
+    ultimaLecturaMes: mes,
+    lecturaSugerida: String(Math.round((base + kwh) * 100) / 100),
   }
 }
 
